@@ -9,7 +9,8 @@
  *   </Journey>
  *
  * Always give it slot="journey". A missing image shows as a dashed
- * "Image to come" card, exactly as for <Picture>.
+ * "Image to come" card, exactly as for <Picture> — decided by the browser,
+ * so it works on hosts whose build cannot read public/ (see Picture.astro).
  */
 import { publicImageSize } from "../../lib/images.js";
 import Placeholder from "./Placeholder.astro";
@@ -28,11 +29,10 @@ const size = src ? publicImageSize(src) : null;
 const [rw, rh] = size ? [size.w, size.h] : SHAPES[shape];
 const h = Math.round(Math.min(maxHeight, (inner * rh) / rw));
 ---
-<figure class="dg-jcard" style={`width:${width}px`}>
+<figure class:list={["dg-jcard", { "dg-missing": !src }]} style={`width:${width}px`}>
   {Astro.slots.has("default") && <figcaption class="dg-jcap"><slot /></figcaption>}
   <div class="dg-jframe">
-    {size
-      ? <img src={src} alt={alt} width={inner} height={h} decoding="async" style={`height:${h}px`} />
-      : <Placeholder file={src} height={h} />}
+    {src && <img src={src} alt={alt} width={inner} height={h} decoding="async" style={`max-height:${maxHeight}px`} />}
+    <Placeholder file={src} height={h} />
   </div>
 </figure>

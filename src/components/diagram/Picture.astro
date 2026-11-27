@@ -12,6 +12,12 @@
  * image there — or change src to an image you have — and it appears.
  * `shape` sets the placeholder's proportions: email, document, page,
  * wide, square.
+ *
+ * The image is always drawn, and the browser decides: if the file will not
+ * load, the card switches to the placeholder (Diagram.astro's script). The
+ * size read from disk at build time is only a head start for the layout:
+ * some builds (Cloudflare's) cannot read public/ at all, and the image must
+ * still show there.
  */
 import { publicImageSize } from "../../lib/images.js";
 import Placeholder from "./Placeholder.astro";
@@ -31,9 +37,8 @@ const size = src ? publicImageSize(src) : null;
 const [rw, rh] = size ? [size.w, size.h] : SHAPES[shape];
 const h = Math.round(Math.min(maxHeight, (inner * rh) / rw));
 ---
-<figure class="dg-pic" data-side={side} style={`width:${width}px`}>
+<figure class:list={["dg-pic", { "dg-missing": !src }]} data-side={side} style={`width:${width}px`}>
   {Astro.slots.has("default") && <figcaption><slot /></figcaption>}
-  {size
-    ? <img src={src} alt={alt} width={inner} height={h} decoding="async" style={`height:${h}px`} />
-    : <Placeholder file={src} height={h} />}
+  {src && <img src={src} alt={alt} width={inner} height={h} decoding="async" style={`max-height:${maxHeight}px`} />}
+  <Placeholder file={src} height={h} />
 </figure>

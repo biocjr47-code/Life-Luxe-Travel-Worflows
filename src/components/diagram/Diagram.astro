@@ -223,6 +223,18 @@ const { title = "Workflow diagram", legend = false } = Astro.props;
     document.fonts.ready.then(relayout);
     document.fonts.addEventListener?.("loadingdone", relayout, { signal });
     root.addEventListener("load", relayout, { capture: true, signal }); // any image finishing
+    // An image that will not load becomes the dashed "Image to come" card.
+    // The browser decides, not the build: some hosts' builds cannot see
+    // public/, and an image that is really there must still show.
+    const missing = (img: HTMLImageElement) => {
+      const card = img.closest(".dg-pic, .dg-jcard");
+      if (card && !card.classList.contains("dg-missing")) { card.classList.add("dg-missing"); relayout(); }
+    };
+    root.addEventListener("error", (e) => {
+      if (e.target instanceof HTMLImageElement) missing(e.target);
+    }, { capture: true, signal });
+    for (const img of canvas.querySelectorAll<HTMLImageElement>(".dg-pic img, .dg-jframe img"))
+      if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")) missing(img);
     relayout();
     if (THUMB) return;
 
@@ -422,7 +434,11 @@ const { title = "Workflow diagram", legend = false } = Astro.props;
     margin: 0 0 12px; height: 22px; line-height: 22px; text-align: center; font-size: 18px; color: var(--dg-cap);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .dg-pic img, .dg-jframe img { display: block; width: 100%; object-fit: cover; object-position: top; }
+  .dg-pic img, .dg-jframe img { display: block; width: 100%; height: auto; object-fit: cover; object-position: top; }
+  /* The placeholder waits behind every image; it shows only if the image fails. */
+  .dg-pic > .dg-ph, .dg-jframe > .dg-ph { display: none; }
+  .dg-missing .dg-ph { display: flex; }
+  .dg-missing img { display: none; }
 
   /* Email copy: the email's words as text, on a white card like a picture's. */
   .dg-email-card {
