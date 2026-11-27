@@ -424,6 +424,25 @@ const { title = "Workflow diagram", legend = false } = Astro.props;
   }
   .dg-pic img, .dg-jframe img { display: block; width: 100%; object-fit: cover; object-position: top; }
 
+  /* Email copy: the email's words as text, on a white card like a picture's. */
+  .dg-email-card {
+    border: 1px solid #e6e6e6; border-radius: 8px; background: #fff;
+    padding: 20px 24px 22px; text-align: left;
+  }
+  .dg-email-subject {
+    display: flex; gap: 12px; align-items: baseline;
+    margin: 0 0 16px; padding: 0 0 14px; border-bottom: 1px solid #ececec;
+    font-size: 17px; line-height: 24px;
+  }
+  .dg-email-key {
+    flex: none; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #8a8a8a;
+  }
+  .dg-email-subject-text { font-weight: 600; color: var(--dg-ink); }
+  .dg-email-subject-text p { margin: 0; }
+  .dg-email-body { font-size: 16px; line-height: 25px; color: #2b2b2b; }
+  .dg-email-body p { margin: 0 0 12px; }
+  .dg-email-body p:last-child { margin-bottom: 0; }
+
   .dg-jcard { position: absolute; z-index: 2; margin: 0; }
   .dg-jcap { margin: 0 0 14px; text-align: center; font-size: 20px; line-height: 26px; color: var(--dg-cap); }
 

@@ -1,0 +1,33 @@
+---
+/**
+ * An email's words, shown as text beside the Step ABOVE it, instead of a
+ * screenshot. Edit the subject and body in place, in Stacki or here.
+ *
+ *   <EmailCopy side="right" label="Reminder #1 email (Day 3)">
+ *     <p slot="subject">A quick reminder about your agreement</p>
+ *     <p>Hi &#123;&#123;contact.first_name&#125;&#125;,</p>
+ *     <p>…</p>
+ *   </EmailCopy>
+ *
+ * label is the caption above the card. Placed like a <Picture>: on the
+ * side you choose, or the outer side inside a branch.
+ */
+interface Props {
+  label?: string;
+  side?: "left" | "right";
+  width?: number;
+}
+const { label, side, width = 520 } = Astro.props;
+---
+<figure class="dg-pic dg-email" data-side={side} style={`width:${width}px`}>
+  {label && <figcaption>{label}</figcaption>}
+  <div class="dg-email-card">
+    {Astro.slots.has("subject") && (
+      <div class="dg-email-subject">
+        <span class="dg-email-key">Subject</span>
+        <div class="dg-email-subject-text"><slot name="subject" /></div>
+      </div>
+    )}
+    <div class="dg-email-body"><slot /></div>
+  </div>
+</figure>

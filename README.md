@@ -71,6 +71,7 @@ from a shared index file, show as one locked block.
 | `<Step kind="…">` | A box. `title` cyan · `trigger` green · `action`, `wait`, `end` amber · `condition` lilac If / Else · `goal` blue |
 | `<Note>` | Green sticky beside the Step above it. `author="…"` adds a name |
 | `<Picture>` | Image card beside the Step above it; its words are the caption |
+| `<EmailCopy label="…">` | An email's words as text beside the Step above it: `<p slot="subject">` for the subject, then the body |
 | `<Branch label="…">` | One path out of an If / Else, holding the Steps on that path |
 | `spine` on a Branch | That path runs straight down; the others step aside |
 | `<Journey slot="journey">` | A page leading into the workflow, on the left, joined by pink arrows |

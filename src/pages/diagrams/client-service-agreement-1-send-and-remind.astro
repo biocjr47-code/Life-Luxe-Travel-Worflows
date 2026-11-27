@@ -10,6 +10,7 @@ import Note from "../../components/diagram/Note.astro";
 import Picture from "../../components/diagram/Picture.astro";
 import Branch from "../../components/diagram/Branch.astro";
 import Journey from "../../components/diagram/Journey.astro";
+import EmailCopy from "../../components/diagram/EmailCopy.astro";
 import { diagram } from "../../data/diagrams";
 const { title, group } = diagram("client-service-agreement-1-send-and-remind");
 ---
@@ -54,8 +55,15 @@ const { title, group } = diagram("client-service-agreement-1-send-and-remind");
         <Step kind="end">END OF Workflow</Step>
       </Branch>
       <Branch label="No" spine>
-        <Step>Send Reminder #1 (Day 3)<br />sign + pay links</Step>
-        <Picture src="/images/diagrams/csa-reminder-email.png" shape="email" width={440}>Reminder email (Days 3, 7, 14)</Picture>
+        <Step>Send Reminder #1 (Day 3)</Step>
+        <EmailCopy label="Reminder #1 email (Day 3)">
+          <p slot="subject">A quick reminder about your Client Service Agreement</p>
+          <p>Hi &#123;&#123;contact.first_name&#125;&#125;,</p>
+          <p>Just a friendly reminder that your Client Service Agreement and Planning Service Fee are still waiting for you. You'll find both in the welcome email we sent you a few days ago.</p>
+          <p>Once both are complete, we can begin planning your trip.</p>
+          <p>Can't find the email? Check your spam or promotions folder, or simply reply to this message and we'll send it again.</p>
+          <p>Warmly,<br />Terry</p>
+        </EmailCopy>
 
         <Step kind="wait">Wait 4 Days (Day 7)</Step>
 
@@ -64,7 +72,15 @@ const { title, group } = diagram("client-service-agreement-1-send-and-remind");
           <Step kind="end">END OF Workflow</Step>
         </Branch>
         <Branch label="No" spine>
-          <Step>Send Reminder #2 (Day 7)<br />sign + pay links</Step>
+          <Step>Send Reminder #2 (Day 7)</Step>
+          <EmailCopy label="Reminder #2 email (Day 7)">
+            <p slot="subject">Still here when you're ready</p>
+            <p>Hi &#123;&#123;contact.first_name&#125;&#125;,</p>
+            <p>I wanted to check in. Your Client Service Agreement and Planning Service Fee are still open in the welcome email we sent last week.</p>
+            <p>As soon as both are complete, we'll schedule your Trip Planning Consultation and start shaping your trip.</p>
+            <p>If anything in the agreement raises a question, just reply to this email. I'm happy to help.</p>
+            <p>Warmly,<br />Terry</p>
+          </EmailCopy>
 
           <Step kind="wait">Wait 7 Days (Day 14)</Step>
 
@@ -73,7 +89,14 @@ const { title, group } = diagram("client-service-agreement-1-send-and-remind");
             <Step kind="end">END OF Workflow</Step>
           </Branch>
           <Branch label="No" spine>
-            <Step>Send Reminder #3 (Day 14)<br />sign + pay links</Step>
+            <Step>Send Reminder #3 (Day 14)</Step>
+            <EmailCopy label="Reminder #3 email (Day 14)">
+              <p slot="subject">One last note about your trip planning</p>
+              <p>Hi &#123;&#123;contact.first_name&#125;&#125;,</p>
+              <p>This is my last reminder about your Client Service Agreement and Planning Service Fee. Both are in the welcome email we sent two weeks ago.</p>
+              <p>If now isn't the right time, that's completely fine. Just reply and let me know, and I'll keep your details on file for when you're ready.</p>
+              <p>Warmly,<br />Terry</p>
+            </EmailCopy>
 
             <Step>Create Task:<br />Personal follow-up call</Step>
             <Note author="Manuel">
