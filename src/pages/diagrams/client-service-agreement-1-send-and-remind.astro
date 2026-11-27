@@ -20,11 +20,11 @@ const { title, group } = diagram("client-service-agreement-1-send-and-remind");
     <Diagram legend title={title}>
       <Fragment slot="description">
         <p class="note"><strong>Draft for Terry's approval</strong> — nothing here is built in GoHighLevel yet.</p>
-        <p>Starts when the opportunity is moved into <strong>Service Agreement &amp; Planning Service Fee Sent</strong> in the <em>Client Trip Planning</em> pipeline. Sends the agreement and Ellen's covering email, then checks on days 3, 7 and 14, sending a reminder only while the signature or the payment is still outstanding.</p>
+        <p>Starts when the opportunity is moved into <strong>Service Agreement &amp; Planning Service Fee Sent</strong> in the <em>Client Trip Planning</em> pipeline. Sends the agreement, with the Welcome Email and Ellen's covering message in the same email, then checks on days 3, 7 and 14, sending a reminder only while the signature or the payment is still outstanding.</p>
         <p>Covers requirements <strong>1, 2, 5 and 7</strong>.</p>
       </Fragment>
 
-      <Journey slot="journey" src="/images/diagrams/greece2027-ghl-builder.png" shape="page" width={800}>
+      <Journey slot="journey" src="/images/diagrams/Screenshot 2026-11-27 172134.png" shape="page" width={1694}>
         Client Trip Planning pipeline<br />(opportunity moved to the agreement stage)
       </Journey>
 
@@ -37,14 +37,11 @@ const { title, group } = diagram("client-service-agreement-1-send-and-remind");
       </Note>
 
       <Step>Send Documents &amp; Contracts:<br />Client Service Agreement</Step>
-      <Picture side="right" src="/images/diagrams/Central Sea Terrace.png" shape="document" width={504}>Client Service Agreement</Picture>
+      <Picture side="right" src="/images/diagrams/Screenshot 2026-11-27 175336.png" shape="document" width={485}>Client Service Agreement</Picture>
       <Note side="left">
-        <p>Sent to the contact, not a public link. Direct Payment ON: they sign, then pay straight away.</p>
+        <p>Sent to the contact, not a public link. Its email carries the Welcome Email and Ellen's covering message, so no separate email is sent. Direct Payment ON: they sign, then pay straight away.</p>
         <p>Requirements 1, 2, 5</p>
       </Note>
-
-      <Step>Send Email:<br />Ellen's covering email</Step>
-      <Picture side="right" src="/images/diagrams/Central Sea Terrace.png" shape="email" width={504}>Ellen's covering email</Picture>
 
       <Step kind="wait">Wait 3 Days</Step>
 
