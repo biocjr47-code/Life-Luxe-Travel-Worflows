@@ -15,7 +15,11 @@ const isHome = Astro.url.pathname.replace(/\/+$/, "") === "";
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="robots" content="noindex" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- The Life Luxe Travel logo, made from public/images/llt-logo.png. -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32" />
+    <link rel="icon" type="image/png" href="/favicon-192.png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>{title} · Life Luxe Diagrams</title>
     <!-- Playfair Display + Lato are the Life Luxe brand (life-luxe-site);
          Inter is what the diagrams themselves are measured in. -->
