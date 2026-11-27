@@ -1,0 +1,39 @@
+---
+/**
+ * An image beside the Step ABOVE it — an email, a page, a document. The
+ * words between the tags are its caption.
+ *
+ *   <Picture side="right" src="/images/diagrams/ellen-email.png" shape="email">
+ *     Ellen's covering email
+ *   </Picture>
+ *
+ * NOT UPLOADED YET? Name the file anyway. Until it exists in public/ at
+ * that path, a dashed "Image to come" card shows the filename. Save the
+ * image there — or change src to an image you have — and it appears.
+ * `shape` sets the placeholder's proportions: email, document, page,
+ * wide, square.
+ */
+import { publicImageSize } from "../../lib/images.js";
+import Placeholder from "./Placeholder.astro";
+
+interface Props {
+  src?: string;
+  side?: "left" | "right";
+  width?: number;
+  maxHeight?: number;
+  shape?: "email" | "document" | "page" | "wide" | "square";
+  alt?: string;
+}
+const { src, side, width = 560, maxHeight = 1100, shape = "email", alt = "" } = Astro.props;
+const SHAPES = { email: [600, 800], document: [850, 1100], page: [1200, 900], wide: [1600, 900], square: [1000, 1000] };
+const inner = width - 24;
+const size = src ? publicImageSize(src) : null;
+const [rw, rh] = size ? [size.w, size.h] : SHAPES[shape];
+const h = Math.round(Math.min(maxHeight, (inner * rh) / rw));
+---
+<figure class="dg-pic" data-side={side} style={`width:${width}px`}>
+  {Astro.slots.has("default") && <figcaption><slot /></figcaption>}
+  {size
+    ? <img src={src} alt={alt} width={inner} height={h} decoding="async" style={`height:${h}px`} />
+    : <Placeholder file={src} height={h} />}
+</figure>

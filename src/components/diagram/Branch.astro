@@ -1,0 +1,22 @@
+---
+/**
+ * One path out of an If / Else. Put the Steps that follow on this path
+ * inside it, ending with <Step kind="end">.
+ *
+ *   <Step kind="condition">If / Else: has tag fee-paid?</Step>
+ *   <Branch label="No"><Step kind="end">END OF Workflow</Step></Branch>
+ *   <Branch label="Yes" spine> … </Branch>
+ *
+ * spine: this path runs straight down and the others step aside — use it
+ * on the path that carries on (the "No" of a reminder ladder).
+ */
+interface Props {
+  label: string;
+  spine?: boolean;
+}
+const { label, spine = false } = Astro.props;
+---
+<div class="dg-branch" data-spine={spine ? "" : undefined}>
+  <span class="dg-label">{label}</span>
+  <slot />
+</div>

@@ -1,0 +1,20 @@
+---
+/**
+ * A green sticky beside the Step ABOVE it — notification text, a decision,
+ * a caveat. Edit the words in place; use <p> for paragraphs.
+ *
+ *   <Note side="left">Recipients still to be confirmed.</Note>
+ *
+ * side: left or right. Inside a branch the outer side is used whatever
+ * you choose — it is the only side with room.
+ */
+interface Props {
+  side?: "left" | "right";
+  author?: string;
+}
+const { side, author } = Astro.props;
+---
+<aside class="dg-note" data-side={side}>
+  <div class="dg-note-text"><slot /></div>
+  {author && <p class="dg-note-author">{author}</p>}
+</aside>

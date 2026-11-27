@@ -1,0 +1,38 @@
+---
+/**
+ * A page that leads INTO the workflow — a landing page, a form, the
+ * pipeline. Shown left of the workflow, joined by pink arrows, in order.
+ * The words between the tags are the caption above it.
+ *
+ *   <Journey slot="journey" src="/images/diagrams/landing-page.png" shape="page">
+ *     Greece2027 Landing Page<br/>(Opt-In)
+ *   </Journey>
+ *
+ * Always give it slot="journey". A missing image shows as a dashed
+ * "Image to come" card, exactly as for <Picture>.
+ */
+import { publicImageSize } from "../../lib/images.js";
+import Placeholder from "./Placeholder.astro";
+
+interface Props {
+  src?: string;
+  width?: number;
+  maxHeight?: number;
+  shape?: "email" | "document" | "page" | "wide" | "square";
+  alt?: string;
+}
+const { src, width = 420, maxHeight = 900, shape = "page", alt = "" } = Astro.props;
+const SHAPES = { email: [600, 800], document: [850, 1100], page: [1200, 900], wide: [1600, 900], square: [1000, 1000] };
+const inner = width - 24;
+const size = src ? publicImageSize(src) : null;
+const [rw, rh] = size ? [size.w, size.h] : SHAPES[shape];
+const h = Math.round(Math.min(maxHeight, (inner * rh) / rw));
+---
+<figure class="dg-jcard" style={`width:${width}px`}>
+  {Astro.slots.has("default") && <figcaption class="dg-jcap"><slot /></figcaption>}
+  <div class="dg-jframe">
+    {size
+      ? <img src={src} alt={alt} width={inner} height={h} decoding="async" style={`height:${h}px`} />
+      : <Placeholder file={src} height={h} />}
+  </div>
+</figure>

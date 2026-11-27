@@ -1,0 +1,77 @@
+---
+/* Edit any words or images below, in Stacki or here: the diagram re-lays
+   itself out around them. The title and status above it are in
+   src/data/diagrams.ts. */
+import Base from "../../layouts/Base.astro";
+import DiagramHeader from "../../components/DiagramHeader.astro";
+import Diagram from "../../components/diagram/Diagram.astro";
+import Step from "../../components/diagram/Step.astro";
+import Note from "../../components/diagram/Note.astro";
+import Picture from "../../components/diagram/Picture.astro";
+import Branch from "../../components/diagram/Branch.astro";
+import Journey from "../../components/diagram/Journey.astro";
+import { diagram } from "../../data/diagrams";
+const { title, group } = diagram("client-service-agreement-2-agreement-signed");
+---
+<Base title={title} description={`${group} — ${title}`}>
+  <DiagramHeader slug="client-service-agreement-2-agreement-signed" />
+
+  <section slot="wide" data-dg-viewer aria-label="Diagram">
+    <Diagram legend title={title}>
+      <Fragment slot="description">
+        <p class="note"><strong>Draft for Terry's approval</strong> — nothing here is built in GoHighLevel yet.</p>
+        <p>Runs when the client signs. Tags them, sends their signed copy, and tells Terry and Ellen. If the fee is already paid, it moves the opportunity on; if not, Workflow 3 does that when the payment lands.</p>
+        <p>Covers requirements <strong>3, 4, 6 and 8</strong>.</p>
+      </Fragment>
+
+      <Journey slot="journey" src="/images/diagrams/csa-signing-page.png" shape="page" width={520}>
+        Client signs the agreement<br />(then lands on the fee invoice)
+      </Journey>
+
+      <Step kind="title">Client Service Agreement: Signed</Step>
+
+      <Step kind="trigger">Trigger: Documents &amp; Contracts<br />Completed · Client Service Agreement</Step>
+      <Note side="left">
+        <p>Filtered to status Completed and this one template, so a client merely opening the agreement cannot fire it.</p>
+      </Note>
+
+      <Step>Add Tag:<br />agreement-signed</Step>
+      <Note side="left">
+        <p>Kept on the client's record, with a certificate of signer, email, IP address and the date and time of acceptance.</p>
+        <p>Requirement 4</p>
+      </Note>
+
+      <Step>Send Email:<br />Copy of the signed agreement</Step>
+      <Note side="left">
+        <p>HighLevel does not document a signed-copy email. We test first: if it sends one itself, this step comes out.</p>
+        <p>Requirement 3</p>
+      </Note>
+      <Picture side="right" src="/images/diagrams/csa-signed-copy-email.png" shape="email" width={440}>Signed-copy email</Picture>
+
+      <Step>Send Internal Notification:<br />Agreement signed — Terry &amp; Ellen</Step>
+      <Note side="left">
+        <p>Recipients and channel (email, SMS or both) still to be confirmed.</p>
+        <p>Requirement 6</p>
+      </Note>
+
+      <Step kind="condition">If / Else: has tag fee-paid?</Step>
+      <Branch label="No">
+        <Step kind="end">END OF Workflow</Step>
+        <Note>
+          <p>Signed but not yet paid. Workflow 3 moves the stage the moment payment lands.</p>
+        </Note>
+      </Branch>
+      <Branch label="Yes" spine>
+        <Step>Update Opportunity:<br />→ Planning Service Fee Paid</Step>
+        <Note>
+          <p>Signature and payment can arrive in either order. Whichever lands SECOND moves the stage — so a client who pays first is never moved before signing.</p>
+          <p>Requirement 8</p>
+        </Note>
+
+        <Step>Send Internal Notification:<br />Client ready to plan</Step>
+
+        <Step kind="end">END OF Workflow</Step>
+      </Branch>
+    </Diagram>
+  </section>
+</Base>

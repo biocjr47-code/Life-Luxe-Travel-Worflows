@@ -1,0 +1,23 @@
+---
+/**
+ * The dashed "Image to come" card for an image that isn't uploaded yet.
+ * Dashed, grey and labelled with the exact filename, so it can never be
+ * mistaken for the real screenshot, and whoever supplies the image knows
+ * what to call it.
+ */
+interface Props {
+  file?: string;
+  height: number;
+}
+const { file, height } = Astro.props;
+const name = file ? file.split("/").pop() : "no image chosen";
+---
+<div class="dg-ph" style={`height:${height}px`}>
+  <svg viewBox="0 0 88 66" aria-hidden="true">
+    <rect x="1.5" y="1.5" width="85" height="63" rx="8" />
+    <circle cx="26" cy="21" r="7" />
+    <polyline points="6,58 32,36 50,52 62,42 82,58" />
+  </svg>
+  <span class="dg-ph-title">Image to come</span>
+  <code class="dg-ph-file">{name}</code>
+</div>

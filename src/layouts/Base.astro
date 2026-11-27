@@ -1,0 +1,167 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description = "Life Luxe Travel — GoHighLevel workflow diagrams." } = Astro.props;
+// Every page but the list itself gets a way back to it, in the bar that
+// stays on screen while you scroll.
+const isHome = Astro.url.pathname.replace(/\/+$/, "") === "";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title} · Life Luxe Diagrams</title>
+    <!-- Playfair Display + Lato are the Life Luxe brand (life-luxe-site);
+         Inter is what the diagrams themselves are measured in. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lato:wght@400;700;900&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Life Luxe Travel — all workflow diagrams">
+        <img class="logo" src="/images/llt-logo.png" alt="" width="56" height="56" />
+        <span class="sep" aria-hidden="true"></span>
+        <span class="section">Workflow diagrams</span>
+      </a>
+      <div class="actions">
+        <slot name="actions" />
+        {!isHome && (
+          <a class="back" href="/">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
+            All diagrams
+          </a>
+        )}
+      </div>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <!-- Full browser width, outside the text column — for the diagram.
+         A 100vw element inside <main> would overflow by the scrollbar's width
+         and add a sideways scroll, so it gets its own slot instead. -->
+    <slot name="wide" />
+  </body>
+</html>
+
+<style is:global>
+  /* The Life Luxe brand (tokens from life-luxe-site/src/styles.css): warm
+     cream paper, Playfair Display for the voice, Lato for reading, rose as
+     the one accent. The diagrams keep the FigJam board's own colours. */
+  :root {
+    --ink: #0c0b0a;
+    --ink-soft: #2a2522;
+    --muted: #6f675d;
+    --rule: #e3dbcd;
+    --canvas: #faf7f2;
+    --paper: #ffffff;
+    --ivory: #f2ede4;
+    --wash: #faf1ef;
+    --brand: #d1296a;
+    --brand-deep: #b31f54;
+    --plum: #2b161b;
+    --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+    --font-sans: Lato, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    --draft: #8a5a00;
+    --draft-bg: #fdf0d5;
+    --approved: #1d4f91;
+    --approved-bg: #e3edfb;
+    --live: #1f6b3a;
+    --live-bg: #e1f4e6;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    /* Same column as the page: content 1216 wide, at least 32 px in. */
+    padding: 10px max(32px, calc((100% - 1216px) / 2));
+    background: rgb(250 247 242 / 0.88);
+    backdrop-filter: saturate(1.4) blur(10px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .brand { display: inline-flex; align-items: center; gap: 16px; text-decoration: none; }
+  /* The round Life Luxe Travel logo, as the main site's navbar uses it. */
+  .logo {
+    display: block; width: 56px; height: 56px; object-fit: contain;
+    transition: transform 0.35s cubic-bezier(.2,.8,.2,1);
+  }
+  .brand:hover .logo { transform: scale(1.05); }
+  .brand .sep { width: 1px; height: 24px; background: var(--rule); }
+  .section { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .brand:hover .section { color: var(--ink); }
+  @media (prefers-reduced-motion: reduce) { .logo { transition: none; } }
+
+  .actions { display: flex; align-items: center; gap: 10px; }
+  .back {
+    display: inline-flex; align-items: center; gap: 8px;
+    height: 42px; padding: 0 18px 0 14px; border-radius: 999px;
+    border: 1px solid var(--rule); background: var(--paper); color: var(--ink);
+    font-size: 14px; font-weight: 700; text-decoration: none;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .back svg {
+    width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2;
+    stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s cubic-bezier(.2,.8,.2,1);
+  }
+  .back:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .back:hover svg { transform: translateX(-3px); }
+  @media (prefers-reduced-motion: reduce) { .back svg { transition: none; } }
+
+  main { padding: 56px 32px 0; max-width: 1280px; margin: 0 auto; }
+  h1 {
+    font-family: var(--font-display); font-weight: 500;
+    font-size: clamp(34px, 4.4vw, 52px); line-height: 1.08; letter-spacing: -0.01em; margin: 0;
+  }
+  h2 { font-family: var(--font-display); font-weight: 500; font-size: 26px; line-height: 1.2; margin: 0; }
+  .eyebrow {
+    margin: 0 0 14px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--brand-deep);
+  }
+
+  .status {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 11px 4px 9px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .status.draft { color: var(--draft); background: var(--draft-bg); }
+  .status.approved { color: var(--approved); background: var(--approved-bg); }
+  .status.live { color: var(--live); background: var(--live-bg); }
+
+  .button {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 40px; padding: 8px 18px; border-radius: 999px;
+    border: 1px solid var(--rule); background: var(--paper);
+    font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+  .button:hover { border-color: var(--ink); }
+  .button.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .button.primary:hover { background: var(--brand-deep); border-color: var(--brand-deep); }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+  @media (max-width: 640px) {
+    .topbar { padding: 8px 16px; }
+    .logo { width: 48px; height: 48px; }
+    main { padding: 36px 16px 0; }
+    .brand .sep, .section { display: none; }
+  }
+</style>

@@ -1,0 +1,592 @@
+---
+/**
+ * A whole workflow diagram. Everything inside is plain HTML — the Steps,
+ * Notes, Pictures, Branches and Journey cards — so Stacki can edit their
+ * words and images in place. The layout script below places them and draws
+ * the arrows, and redraws whenever anything inside changes, so editing a
+ * word reflows the diagram around it.
+ *
+ * On the page it shows as a preview card with a "View diagram" button;
+ * the button opens the same diagram in a full-screen pop-up you can drag
+ * and zoom. (It is one diagram, not two copies: the card itself grows into
+ * the pop-up, so an edit shows in both.)
+ *
+ * Write it straight into a page (src/pages/diagrams/…), importing each
+ * piece from its own .astro file. Stacki can only edit inside components
+ * it can trace to a file, so no barrels and no components passed in props.
+ *
+ * The diagram's colours and sizes are the FigJam board's, as measured for
+ * the ghl-workflow-diagram skill (reference/visual-language.md there).
+ */
+interface Props {
+  /** Shown in the pop-up's top bar. */
+  title?: string;
+  /** Show the colour key. Turn on whenever the diagram uses If / Else or Goal. */
+  legend?: boolean;
+}
+const { title = "Workflow diagram", legend = false } = Astro.props;
+---
+<div class="dg" data-dg>
+  {Astro.slots.has("description") && (
+    <div class="dg-desc"><slot name="description" /></div>
+  )}
+  <div class="dg-problems" role="alert" hidden></div>
+
+  <div class="dg-backdrop" data-act="close" aria-hidden="true"></div>
+  <div class="dg-panel" aria-label={title}>
+    <div class="dg-bar">
+      <p class="dg-bar-title">{title}</p>
+      <div class="dg-controls" role="toolbar" aria-label="Zoom">
+        <button type="button" class="dg-ctl" data-act="out" aria-label="Zoom out" title="Zoom out (−)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+        </button>
+        <output class="dg-pct" aria-live="polite">100%</output>
+        <button type="button" class="dg-ctl" data-act="in" aria-label="Zoom in" title="Zoom in (+)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        </button>
+        <span class="dg-divider" aria-hidden="true"></span>
+        <button type="button" class="dg-ctl dg-text" data-act="fit" title="Whole diagram (0)">Fit</button>
+        <button type="button" class="dg-ctl dg-text" data-act="width" title="Fit the width (W)">Width</button>
+        <button type="button" class="dg-ctl dg-text" data-act="actual" title="Actual size (1)">100%</button>
+        <span class="dg-divider" aria-hidden="true"></span>
+        <button type="button" class="dg-ctl" data-act="full" aria-label="Full screen" title="Full screen (F)">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="dg-enter"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="dg-exit"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
+        </button>
+      </div>
+      <button type="button" class="dg-close" data-act="close" aria-label="Close diagram" title="Close (Esc)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+
+    <div class="dg-stage" tabindex="-1">
+      <div class="dg-canvas">
+        <div class="dg-section" aria-hidden="true"></div>
+        <svg class="dg-wires" aria-hidden="true"></svg>
+        {legend && (
+          <div class="dg-legend" aria-hidden="true">
+            <span data-legend="title"><i data-k="title"></i>Workflow</span>
+            <span data-legend="trigger"><i data-k="trigger"></i>Trigger</span>
+            <span data-legend="action wait end"><i data-k="action"></i>Action / wait</span>
+            <span data-legend="condition"><i data-k="condition"></i>If / Else</span>
+            <span data-legend="goal"><i data-k="goal"></i>Goal</span>
+          </div>
+        )}
+        <div class="dg-journey"><slot name="journey" /></div>
+        <div class="dg-flow"><slot /></div>
+      </div>
+    </div>
+    <p class="dg-hint" aria-hidden="true">Drag to move · Scroll or pinch to zoom · Esc to close</p>
+
+    <div class="dg-cover">
+      <button type="button" class="dg-open" data-act="open">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+        View diagram
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { layoutDiagram } from "../../lib/layout-dom.js";
+
+  /* Ways this page is shown:
+     - #thumb: a small preview on the home page (an iframe there). Just the
+       flow, fitted to the width, nothing else on the page.
+     - Inside Stacki (its #avb-design iframe): dragging the canvas would
+       swallow the clicks used to select and edit text. So no drag-to-pan,
+       no scroll-to-zoom; the canvas scrolls normally and the zoom buttons
+       scale it with CSS zoom, which keeps the scrollbars honest.
+     - Anywhere else: a preview card; "View diagram" opens a FigJam-style
+       canvas in a pop-up. #view in the address opens it straight away. */
+  const THUMB = location.hash === "#thumb";
+  const IN_EDITOR = !THUMB && window.self !== window.top;
+  if (THUMB) document.documentElement.classList.add("dg-thumb-page");
+
+  const started = new WeakSet<Element>();
+  const startAll = () => {
+    for (const root of document.querySelectorAll<HTMLElement>("[data-dg]")) if (!started.has(root)) init(root);
+  };
+  startAll();
+  // Stacki patches the page after an edit and may swap a whole diagram for
+  // a freshly rendered one: start any new one.
+  new MutationObserver(startAll).observe(document.body, { childList: true, subtree: true });
+
+  function init(root: HTMLElement) {
+    started.add(root);
+    const off = new AbortController();
+    const signal = off.signal;
+    const panel = root.querySelector<HTMLElement>(".dg-panel")!;
+    const stage = root.querySelector<HTMLElement>(".dg-stage")!;
+    const canvas = root.querySelector<HTMLElement>(".dg-canvas")!;
+    const problemsEl = root.querySelector<HTMLElement>(".dg-problems")!;
+    const pct = root.querySelector<HTMLOutputElement>(".dg-pct");
+    const openBtn = root.querySelector<HTMLButtonElement>(".dg-open");
+    if (THUMB) for (const el of root.querySelectorAll(".dg-desc, .dg-bar, .dg-hint, .dg-cover, .dg-backdrop, .dg-legend, .dg-journey")) el.remove();
+    root.classList.toggle("dg-in-editor", IN_EDITOR);
+    root.classList.toggle("dg-is-thumb", THUMB);
+
+    let W = 0, H = 0;
+    let s = 1, x = 0, y = 0;
+    let fitMode: "fit" | "width" | null = "width";
+    let open = false;
+    const MIN = 0.05, MAX = 4, PAD = 32;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const clamp = (v: number) => Math.min(MAX, Math.max(MIN, v));
+
+    // Stacki patches the page in place when you add, remove or retype
+    // something, and may reset an element's attributes to what the server
+    // rendered (dropping the positions set here): reflow on any of it.
+    // Our own writes are dropped with quiet(), so they never look like edits.
+    const edits = new MutationObserver((list) => {
+      if (list.some((m) => !(m.target instanceof SVGElement) && !(m.target as Element).closest?.(".dg-wires, .dg-bar, .dg-problems, .dg-cover")))
+        relayout();
+    });
+    const quiet = () => { edits.takeRecords(); };
+
+    const apply = (animate = false) => {
+      if (IN_EDITOR || THUMB) {
+        (canvas.style as any).zoom = String(s);
+        canvas.style.transform = "";
+      } else {
+        canvas.style.transition = animate && !reduced ? "transform 220ms cubic-bezier(.2,.8,.2,1)" : "none";
+        canvas.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+      }
+      if (pct) pct.value = `${Math.round(s * 100)}%`;
+      quiet();
+    };
+    const zoomAt = (next: number, cx: number, cy: number, animate = false) => {
+      next = clamp(next);
+      x = cx - (cx - x) * (next / s);
+      y = cy - (cy - y) * (next / s);
+      s = next;
+      fitMode = null;
+      apply(animate);
+    };
+    const fit = (animate = false) => {
+      s = clamp(Math.min((stage.clientWidth - PAD * 2) / W, (stage.clientHeight - PAD * 2) / H));
+      x = (stage.clientWidth - W * s) / 2;
+      y = (stage.clientHeight - H * s) / 2;
+      fitMode = "fit";
+      apply(animate);
+    };
+    const fitWidth = (animate = false) => {
+      const pad = THUMB ? 0 : open ? PAD : 24;
+      s = clamp((stage.clientWidth - pad * 2) / W);
+      x = (stage.clientWidth - W * s) / 2;
+      y = pad;
+      fitMode = "width";
+      apply(animate);
+    };
+    const refit = () => {
+      if (!W) return;
+      if (THUMB || fitMode === "width") fitWidth(); else if (fitMode === "fit") fit(); else apply();
+    };
+
+    /* ── Layout, and re-layout on every edit ─────────────────────── */
+    let queued = false;
+    const relayout = () => {
+      if (queued || signal.aborted) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        if (signal.aborted) return;
+        if (!root.isConnected) { off.abort(); return; }
+        // The editor replaced the stage or canvas itself: start over on the new one.
+        if (!root.contains(stage) || !root.contains(canvas)) { off.abort(); init(root); return; }
+        const r = layoutDiagram(canvas);
+        W = r.width;
+        H = r.height;
+        problemsEl.hidden = !r.problems.length;
+        problemsEl.innerHTML = r.problems.length
+          ? `<strong>This diagram has ${r.problems.length} problem${r.problems.length > 1 ? "s" : ""}</strong><ul>${r.problems.map((p) => `<li>${p.replace(/</g, "&lt;")}</li>`).join("")}</ul>`
+          : "";
+        root.classList.add("dg-ready");
+        refit();
+        watchSizes();
+        quiet();
+      });
+    };
+
+    // Each element is watched once; re-observing would fire again every frame.
+    const sizes = new ResizeObserver(relayout);
+    const watched = new WeakSet<Element>();
+    const watchSizes = () => {
+      for (const el of canvas.querySelectorAll(".dg-step, .dg-note, .dg-pic, .dg-jcard, .dg-label"))
+        if (!watched.has(el)) { watched.add(el); sizes.observe(el); }
+    };
+    const stageSize = new ResizeObserver(refit);
+    edits.observe(root, { childList: true, subtree: true, characterData: true, attributes: true });
+    stageSize.observe(stage);
+    signal.addEventListener("abort", () => { edits.disconnect(); sizes.disconnect(); stageSize.disconnect(); });
+
+    document.fonts.ready.then(relayout);
+    document.fonts.addEventListener?.("loadingdone", relayout, { signal });
+    root.addEventListener("load", relayout, { capture: true, signal }); // any image finishing
+    relayout();
+    if (THUMB) return;
+
+    /* ── The pop-up ──────────────────────────────────────────────── */
+    let returnFocus: HTMLElement | null = null;
+    let pushed = false;
+    const setOpen = (next: boolean, fromHistory = false) => {
+      if (next === open) return;
+      open = next;
+      if (open) {
+        const a = document.activeElement as HTMLElement | null;
+        returnFocus = a && a !== document.body && !panel.contains(a) ? a : openBtn;
+      }
+      root.classList.toggle("dg-is-open", open);
+      document.documentElement.classList.toggle("dg-modal-open", open);
+      panel.setAttribute("role", open ? "dialog" : "region");
+      panel.toggleAttribute("aria-modal", open);
+      stage.tabIndex = open ? 0 : -1;
+      if (open && document.fullscreenElement) document.exitFullscreen();
+      if (!fromHistory) {
+        // #view in the address: Back closes the pop-up, and a link can open it.
+        if (open && location.hash !== "#view") { history.pushState(null, "", "#view"); pushed = true; }
+        else if (!open && location.hash === "#view") {
+          if (pushed) history.back(); else history.replaceState(null, "", location.pathname + location.search);
+          pushed = false;
+        }
+      }
+      fitMode = open ? "fit" : "width";
+      refit();
+      quiet();
+      if (open) root.querySelector<HTMLElement>(".dg-close")?.focus({ preventScroll: true });
+      else (returnFocus?.isConnected ? returnFocus : openBtn)?.focus({ preventScroll: true });
+    };
+    window.addEventListener("popstate", () => setOpen(location.hash === "#view", true), { signal });
+    if (location.hash === "#view") setOpen(true, true);
+
+    /* ── Buttons ─────────────────────────────────────────────────── */
+    const centre = () => ({ cx: stage.clientWidth / 2, cy: stage.clientHeight / 2 });
+    const actions: Record<string, () => void> = {
+      open: () => setOpen(true),
+      close: () => setOpen(false),
+      in: () => { const { cx, cy } = centre(); zoomAt(s * 1.25, cx, cy, true); },
+      out: () => { const { cx, cy } = centre(); zoomAt(s / 1.25, cx, cy, true); },
+      fit: () => fit(true),
+      width: () => fitWidth(true),
+      actual: () => { const { cx, cy } = centre(); zoomAt(1, cx, cy, true); },
+      full: () => (document.fullscreenElement ? document.exitFullscreen() : panel.requestFullscreen?.()),
+    };
+    root.addEventListener("click", (e) => {
+      const b = (e.target as Element).closest<HTMLElement>("[data-act]");
+      if (b && root.contains(b)) { actions[b.dataset.act!]?.(); return; }
+      // Outside an editor, a click anywhere on the preview opens it.
+      if (!IN_EDITOR && !open && (e.target as Element).closest(".dg-stage")) setOpen(true);
+    }, { signal });
+    document.addEventListener("fullscreenchange", () => {
+      root.classList.toggle("dg-is-full", document.fullscreenElement === panel);
+      quiet();
+    }, { signal });
+
+    /* ── Keyboard: Esc closes; Tab stays inside the pop-up ──────── */
+    document.addEventListener("keydown", (e) => {
+      if (!open) return;
+      if (e.key === "Escape" && !document.fullscreenElement) { e.preventDefault(); setOpen(false); return; }
+      if (e.key === "Tab") {
+        const f = [...panel.querySelectorAll<HTMLElement>("button, [tabindex='0']")].filter((el) => el.offsetParent !== null);
+        if (!f.length) return;
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    }, { signal });
+
+    if (IN_EDITOR) return; // no drag or wheel capture inside an editor
+
+    /* ── Scroll / trackpad pinch → zoom toward the cursor (pop-up only) */
+    stage.addEventListener("wheel", (e) => {
+      if (!open || !W) return;
+      e.preventDefault();
+      const r = stage.getBoundingClientRect();
+      const lines = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? r.height : 1;
+      zoomAt(s * Math.exp(-e.deltaY * lines * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false, signal });
+
+    /* ── Drag to move; two fingers to pinch (pop-up only) ─────────── */
+    const pointers = new Map<number, { x: number; y: number }>();
+    let pinch = 0;
+    stage.addEventListener("pointerdown", (e) => {
+      if (!open) return;
+      if (e.button !== 0 && e.pointerType === "mouse") return;
+      stage.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      root.classList.add("dg-dragging");
+      quiet();
+      if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); }
+    }, { signal });
+    stage.addEventListener("pointermove", (e) => {
+      const prev = pointers.get(e.pointerId);
+      if (!prev) return;
+      const r = stage.getBoundingClientRect();
+      if (pointers.size === 1) { x += e.clientX - prev.x; y += e.clientY - prev.y; fitMode = null; apply(); }
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch) zoomAt(s * (d / pinch), (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+        pinch = d;
+      }
+    }, { signal });
+    const release = (e: PointerEvent) => {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinch = 0;
+      if (!pointers.size) root.classList.remove("dg-dragging");
+      quiet();
+    };
+    stage.addEventListener("pointerup", release, { signal });
+    stage.addEventListener("pointercancel", release, { signal });
+
+    /* ── Keys on the canvas, in the pop-up ──────────────────────── */
+    stage.addEventListener("keydown", (e) => {
+      if (!open) return;
+      const step = e.shiftKey ? 240 : 60, k = e.key;
+      if (k === "+" || k === "=") actions.in();
+      else if (k === "-" || k === "_") actions.out();
+      else if (k === "0") fit(true);
+      else if (k === "1") actions.actual();
+      else if (k === "w" || k === "W") fitWidth(true);
+      else if (k === "f" || k === "F") actions.full();
+      else if (k.startsWith("Arrow")) {
+        if (k === "ArrowLeft") x += step; else if (k === "ArrowRight") x -= step;
+        else if (k === "ArrowUp") y += step; else y -= step;
+        fitMode = null; apply(true);
+      } else return;
+      e.preventDefault();
+    }, { signal });
+  }
+</script>
+
+<style is:global>
+  /* ── The board's look. Every value was measured off the FigJam board
+     for the ghl-workflow-diagram skill; keep them in step with it. ── */
+  .dg { --dg-ink: #1e1e1e; --dg-cap: #545454; --dg-board: #f5f5f5; }
+
+  .dg-canvas {
+    position: relative;
+    transform-origin: 0 0;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--dg-ink);
+    opacity: 0;                    /* hidden until the first layout, no jumble */
+    transition: opacity 0.3s;
+  }
+  .dg-ready .dg-canvas { opacity: 1; }
+  .dg-flow, .dg-branch, .dg-journey { position: static; }
+
+  .dg-section {
+    position: absolute; z-index: 0;
+    background: #fff5f5; border: 2px solid #ffd8d6; border-radius: 12px; box-sizing: border-box;
+  }
+  .dg-wires { position: absolute; top: 0; left: 0; z-index: 1; overflow: visible; pointer-events: none; }
+
+  /* Step box: 480 × 96 minimum, Inter 22.5/30 — the board's measured type.
+     Padding leaves 444 px for text, the width the title needs on one line. */
+  .dg-step {
+    position: absolute; z-index: 2; box-sizing: border-box;
+    width: 480px; min-height: 96px; padding: 13px 15px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; font-size: 22.5px; line-height: 30px; font-weight: 400;
+    border: 3px solid #ffc943; border-radius: 4px; background: #ffecbd;
+  }
+  .dg-step[data-kind="title"]     { background: #c6faf6; border-color: #5ad8cc; }
+  .dg-step[data-kind="trigger"]   { background: #cdf4d3; border-color: #66d575; }
+  .dg-step[data-kind="condition"] { background: #ece3ff; border-color: #a07cf2; }
+  .dg-step[data-kind="goal"]      { background: #d6ecff; border-color: #5aa9f0; }
+
+  .dg-label {
+    position: absolute; z-index: 3; box-sizing: border-box;
+    height: 34px; padding: 0 14px; border-radius: 17px;
+    background: #fff; border: 2px solid #a07cf2; color: #5b3fb0;
+    font-size: 18px; font-weight: 600; line-height: 30px; white-space: nowrap;
+  }
+
+  .dg-note {
+    position: absolute; z-index: 2; box-sizing: border-box;
+    width: 416px; min-height: 96px; padding: 24px;
+    background: #aae3b4; box-shadow: 0 4px 12px rgb(0 0 0 / 0.10);
+    font-size: 15px; line-height: 22px;
+  }
+  .dg-note p { margin: 0; }
+  .dg-note p + p { margin-top: 22px; }
+  .dg-note-author { margin: 14px 0 0; font-size: 14px; color: #5f6f62; }
+
+  .dg-pic, .dg-jframe {
+    box-sizing: border-box; background: #fff; border: 1.5px solid #e3e3e3; border-radius: 12px;
+    padding: 12px; box-shadow: 0 4px 12px rgb(0 0 0 / 0.10);
+  }
+  .dg-pic { position: absolute; z-index: 2; margin: 0; }
+  .dg-pic figcaption {
+    margin: 0 0 12px; height: 22px; line-height: 22px; text-align: center; font-size: 18px; color: var(--dg-cap);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dg-pic img, .dg-jframe img { display: block; width: 100%; object-fit: cover; object-position: top; }
+
+  .dg-jcard { position: absolute; z-index: 2; margin: 0; }
+  .dg-jcap { margin: 0 0 14px; text-align: center; font-size: 20px; line-height: 26px; color: var(--dg-cap); }
+
+  .dg-ph {
+    box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: #f7f7f7; border: 2px dashed #b9b9b9; border-radius: 8px; text-align: center;
+  }
+  .dg-ph svg { width: 88px; height: 66px; fill: none; stroke: #a3a3a3; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+  .dg-ph-title { font-size: 24px; font-weight: 600; color: #6b6b6b; }
+  .dg-ph-file { font-family: ui-monospace, Consolas, monospace; font-size: 17px; color: #8a8a8a; padding: 0 12px; overflow-wrap: anywhere; }
+
+  .dg-legend { position: absolute; z-index: 2; display: flex; gap: 32px; font-size: 18px; color: var(--dg-cap); }
+  .dg-legend span { display: inline-flex; align-items: center; gap: 10px; }
+  .dg-legend span[hidden] { display: none; }
+  .dg-legend i { width: 28px; height: 20px; border-radius: 3px; border: 2px solid #ffc943; background: #ffecbd; box-sizing: border-box; }
+  .dg-legend i[data-k="title"]     { background: #c6faf6; border-color: #5ad8cc; }
+  .dg-legend i[data-k="trigger"]   { background: #cdf4d3; border-color: #66d575; }
+  .dg-legend i[data-k="condition"] { background: #ece3ff; border-color: #a07cf2; }
+  .dg-legend i[data-k="goal"]      { background: #d6ecff; border-color: #5aa9f0; }
+
+  /* ── The page around it: description, problems ───────────────── */
+  .dg-desc { max-width: 1280px; margin: 0 auto; padding: 0 32px; }
+  .dg-desc > * { max-width: 68ch; }
+  .dg-desc p { margin: 0 0 14px; color: var(--ink-soft, #2a2522); font-size: 17px; line-height: 1.65; }
+  .dg-desc .note {
+    display: inline-block; margin-bottom: 20px; padding: 10px 16px; border-radius: 10px;
+    background: var(--wash, #faf1ef); border: 1px solid #f3d9df; font-size: 15px;
+  }
+  .dg-desc strong { color: var(--ink, #0c0b0a); font-weight: 700; }
+  .dg-problems {
+    max-width: 1216px; margin: 0 auto 16px; padding: 14px 18px;
+    border: 1px solid #f0b4b4; background: #fff1f1; border-radius: 10px; color: #8a1c1c; font-size: 14px;
+  }
+  .dg-problems ul { margin: 6px 0 0; padding-left: 20px; }
+
+  /* ── The preview card ─────────────────────────────────────────── */
+  .dg-panel {
+    position: relative; overflow: hidden;
+    /* Exactly the text column above it (main: 1280 wide, 32 px padding),
+       so the card's edges line up with the title and description. */
+    max-width: 1216px; margin: 32px auto 0;
+    width: calc(100% - 64px);
+    background: var(--dg-board);
+    border: 1px solid var(--rule, #e3dbcd); border-radius: 20px;
+    box-shadow: 0 1px 2px rgb(43 22 27 / 0.04), 0 24px 48px -28px rgb(43 22 27 / 0.28);
+  }
+  .dg-stage {
+    position: relative; overflow: hidden;
+    height: clamp(360px, 58vh, 620px);
+    outline: none; user-select: none; cursor: zoom-in;
+  }
+  .dg-bar, .dg-hint, .dg-backdrop { display: none; }
+
+  /* The cover fades the bottom of the preview into the button. */
+  .dg-cover {
+    position: absolute; inset: auto 0 0 0; z-index: 5;
+    display: flex; justify-content: center; align-items: flex-end;
+    height: 55%; padding: 0 24px 28px;
+    background: linear-gradient(to bottom, rgb(245 245 245 / 0), rgb(245 245 245 / 0.86) 62%, rgb(245 245 245 / 0.97));
+    pointer-events: none;
+  }
+  .dg-open {
+    pointer-events: auto;
+    display: inline-flex; align-items: center; gap: 10px;
+    height: 52px; padding: 0 26px; border: 0; border-radius: 999px;
+    background: var(--ink, #0c0b0a); color: #fff;
+    font: inherit; font-size: 16px; font-weight: 700; letter-spacing: 0.01em; cursor: pointer;
+    box-shadow: 0 12px 28px -12px rgb(12 11 10 / 0.55);
+    transition: transform 0.2s cubic-bezier(.2,.8,.2,1), background 0.2s, box-shadow 0.2s;
+  }
+  .dg-open svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .dg-open:hover, .dg-panel:has(.dg-stage:hover) .dg-open {
+    background: var(--brand-deep, #b31f54); transform: translateY(-2px);
+    box-shadow: 0 16px 32px -14px rgb(179 31 84 / 0.6);
+  }
+  .dg-open:active { transform: translateY(0); }
+
+  /* ── The pop-up: the same card, grown to fill the window ─────── */
+  html.dg-modal-open { overflow: hidden; }
+  .dg-is-open .dg-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 1000;
+    background: rgb(28 18 20 / 0.62); backdrop-filter: blur(6px);
+    animation: dg-fade 0.25s ease-out;
+  }
+  .dg-is-open .dg-panel {
+    position: fixed; inset: 20px; z-index: 1001;
+    width: auto; max-width: none; margin: 0;
+    display: flex; flex-direction: column;
+    border: 0; border-radius: 18px;
+    box-shadow: 0 40px 120px -20px rgb(0 0 0 / 0.5);
+    animation: dg-rise 0.32s cubic-bezier(.2,.8,.2,1);
+  }
+  .dg-is-open .dg-stage { flex: 1; height: auto; cursor: grab; touch-action: none; }
+  .dg-is-open.dg-dragging .dg-stage { cursor: grabbing; }
+  .dg-is-open .dg-cover { display: none; }
+  .dg-is-open .dg-bar {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 64px; padding: 10px 12px 10px 24px;
+    background: #fff; border-bottom: 1px solid var(--rule, #e3dbcd);
+  }
+  .dg-bar-title {
+    flex: 1; min-width: 0; margin: 0;
+    font-family: var(--font-display, "Playfair Display", Georgia, serif);
+    font-size: 21px; font-weight: 500; color: var(--ink, #0c0b0a);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dg-is-open .dg-hint {
+    display: block; position: absolute; left: 16px; bottom: 14px; z-index: 5; margin: 0; padding: 6px 12px;
+    border-radius: 999px; background: rgb(255 255 255 / 0.92); color: #5c534a; font-size: 12.5px;
+    box-shadow: 0 4px 14px -6px rgb(0 0 0 / 0.25); pointer-events: none; transition: opacity 0.4s;
+  }
+  .dg-dragging .dg-hint { opacity: 0; }
+  .dg-is-full .dg-panel { inset: 0; border-radius: 0; }
+
+  .dg-controls { display: flex; align-items: center; gap: 2px; padding: 3px; background: #f6f3ee; border-radius: 10px; }
+  .dg-ctl, .dg-close {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 36px; height: 36px; padding: 0 9px; border: 0; border-radius: 8px;
+    background: transparent; color: #2a2522; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .dg-ctl:hover { background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.08); }
+  .dg-ctl svg, .dg-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .dg-ctl .dg-exit { display: none; }
+  .dg-is-full .dg-ctl .dg-enter { display: none; }
+  .dg-is-full .dg-ctl .dg-exit { display: block; }
+  .dg-pct { min-width: 52px; text-align: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: #2a2522; }
+  .dg-divider { width: 1px; height: 20px; background: #e3dbcd; margin: 0 4px; }
+  .dg-close { width: 44px; height: 44px; border-radius: 999px; background: var(--ink, #0c0b0a); color: #fff; }
+  .dg-close:hover { background: var(--brand-deep, #b31f54); }
+
+  @keyframes dg-fade { from { opacity: 0; } }
+  @keyframes dg-rise { from { opacity: 0; transform: translateY(16px) scale(0.985); } }
+  @media (prefers-reduced-motion: reduce) {
+    .dg-is-open .dg-panel, .dg-is-open .dg-backdrop { animation: none; }
+    .dg-open { transition: none; }
+  }
+
+  /* ── Inside Stacki: a normal scrolling area, selectable text, and the
+     button tucked into a corner so it never covers a box. ──────── */
+  .dg-in-editor .dg-stage { overflow: auto; cursor: default; touch-action: auto; user-select: auto; }
+  .dg-in-editor .dg-cover { inset: 14px 14px auto auto; height: auto; padding: 0; background: none; }
+  .dg-in-editor .dg-open { height: 40px; padding: 0 16px; font-size: 14px; }
+  .dg-in-editor .dg-hint { display: none !important; }
+
+  /* ── The page around a diagram ───────────────────────────────── */
+  [data-dg-viewer] { padding-bottom: 72px; }
+
+  /* ── Thumbnail: this page inside an iframe on the home page, #thumb ── */
+  html.dg-thumb-page, html.dg-thumb-page body { background: #f5f5f5; overflow: hidden; }
+  html.dg-thumb-page body > :not([data-dg-viewer]) { display: none !important; }
+  html.dg-thumb-page [data-dg-viewer] { margin: 0; padding: 0; }
+  .dg-is-thumb .dg-panel { width: 100%; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .dg-is-thumb .dg-stage { height: 100vh; cursor: default; }
+
+  @media (max-width: 640px) {
+    .dg-desc { padding: 0 16px; }
+    .dg-panel { width: calc(100% - 32px); border-radius: 16px; }
+    .dg-stage { height: 340px; }
+    .dg-cover { padding-bottom: 20px; }
+    .dg-is-open .dg-panel { inset: 0; border-radius: 0; }
+    .dg-is-open .dg-bar { padding-left: 16px; flex-wrap: wrap; }
+    .dg-bar-title { font-size: 18px; }
+    .dg-ctl.dg-text, .dg-divider { display: none; }
+    .dg-hint { display: none !important; }
+  }
+</style>

@@ -1,0 +1,17 @@
+---
+/**
+ * One box in the flow. The words between the tags are the box's text —
+ * edit them in place. Use <br/> for a line break.
+ *
+ *   <Step kind="trigger">Trigger: Invoice Paid<br/>Planning Service Fee</Step>
+ *
+ * kind: title (cyan, the workflow's name — the first step) · trigger
+ * (green) · action · wait · end (amber) · condition (lilac If / Else,
+ * followed by its <Branch>es) · goal (blue)
+ */
+interface Props {
+  kind?: "title" | "trigger" | "action" | "wait" | "condition" | "goal" | "end";
+}
+const { kind = "action" } = Astro.props;
+---
+<div class="dg-step" data-kind={kind}><slot /></div>

@@ -1,0 +1,18 @@
+---
+/** The group, title and status above a diagram, from src/data/diagrams.ts. */
+import { diagram } from "../data/diagrams";
+interface Props { slug: string }
+const { title, group, status } = diagram(Astro.props.slug);
+---
+<header class="head">
+  <p class="eyebrow">{group}</p>
+  <div class="title-row">
+    <h1>{title}</h1>
+    <span class={`status ${status}`}>{status}</span>
+  </div>
+</header>
+
+<style>
+  .head { margin-bottom: 26px; }
+  .title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+</style>

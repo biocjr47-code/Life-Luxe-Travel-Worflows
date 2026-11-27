@@ -1,0 +1,92 @@
+---
+/* Edit any words or images below, in Stacki or here: the diagram re-lays
+   itself out around them. The title and status above it are in
+   src/data/diagrams.ts. */
+import Base from "../../layouts/Base.astro";
+import DiagramHeader from "../../components/DiagramHeader.astro";
+import Diagram from "../../components/diagram/Diagram.astro";
+import Step from "../../components/diagram/Step.astro";
+import Note from "../../components/diagram/Note.astro";
+import Picture from "../../components/diagram/Picture.astro";
+import Branch from "../../components/diagram/Branch.astro";
+import Journey from "../../components/diagram/Journey.astro";
+import { diagram } from "../../data/diagrams";
+const { title, group } = diagram("client-service-agreement-1-send-and-remind");
+---
+<Base title={title} description={`${group} — ${title}`}>
+  <DiagramHeader slug="client-service-agreement-1-send-and-remind" />
+
+  <section slot="wide" data-dg-viewer aria-label="Diagram">
+    <Diagram legend title={title}>
+      <Fragment slot="description">
+        <p class="note"><strong>Draft for Terry's approval</strong> — nothing here is built in GoHighLevel yet.</p>
+        <p>Starts when the opportunity is moved into <strong>Service Agreement &amp; Planning Service Fee Sent</strong> in the <em>Client Trip Planning</em> pipeline. Sends the agreement and Ellen's covering email, then checks on days 3, 7 and 14, sending a reminder only while the signature or the payment is still outstanding.</p>
+        <p>Covers requirements <strong>1, 2, 5 and 7</strong>.</p>
+      </Fragment>
+
+      <Journey slot="journey" src="/images/diagrams/greece2027-ghl-builder.png" shape="page" width={800}>
+        Client Trip Planning pipeline<br />(opportunity moved to the agreement stage)
+      </Journey>
+
+      <Step kind="title">Client Service Agreement:<br />Send &amp; Remind</Step>
+
+      <Step kind="trigger">Trigger: Pipeline Stage Changed<br />→ Service Agreement &amp;<br />Planning Service Fee Sent</Step>
+      <Note side="left">
+        <p>The one manual step: after the Discovery Call, someone moves the opportunity here. Everything after is automatic.</p>
+        <p>Requirement 1</p>
+      </Note>
+
+      <Step>Send Documents &amp; Contracts:<br />Client Service Agreement</Step>
+      <Picture side="right" src="/images/diagrams/Central Sea Terrace.png" shape="document" width={504}>Client Service Agreement</Picture>
+      <Note side="left">
+        <p>Sent to the contact, not a public link. Direct Payment ON: they sign, then pay straight away.</p>
+        <p>Requirements 1, 2, 5</p>
+      </Note>
+
+      <Step>Send Email:<br />Ellen's covering email</Step>
+      <Picture side="right" src="/images/diagrams/Central Sea Terrace.png" shape="email" width={504}>Ellen's covering email</Picture>
+
+      <Step kind="wait">Wait 3 Days</Step>
+
+      <Step kind="condition">If / Else: agreement-signed<br />AND fee-paid?</Step>
+      <Note side="left">
+        <p>Checked at Day 3, 7 and 14. The reminders stop the moment both are done.</p>
+        <p>Requirement 7</p>
+      </Note>
+      <Branch label="Yes">
+        <Step kind="end">END OF Workflow</Step>
+      </Branch>
+      <Branch label="No" spine>
+        <Step>Send Reminder #1 (Day 3)<br />sign + pay links</Step>
+        <Picture src="/images/diagrams/csa-reminder-email.png" shape="email" width={440}>Reminder email (Days 3, 7, 14)</Picture>
+
+        <Step kind="wait">Wait 4 Days (Day 7)</Step>
+
+        <Step kind="condition">If / Else: agreement-signed<br />AND fee-paid?</Step>
+        <Branch label="Yes">
+          <Step kind="end">END OF Workflow</Step>
+        </Branch>
+        <Branch label="No" spine>
+          <Step>Send Reminder #2 (Day 7)<br />sign + pay links</Step>
+
+          <Step kind="wait">Wait 7 Days (Day 14)</Step>
+
+          <Step kind="condition">If / Else: agreement-signed<br />AND fee-paid?</Step>
+          <Branch label="Yes">
+            <Step kind="end">END OF Workflow</Step>
+          </Branch>
+          <Branch label="No" spine>
+            <Step>Send Reminder #3 (Day 14)<br />sign + pay links</Step>
+
+            <Step>Create Task:<br />Personal follow-up call</Step>
+            <Note author="Manuel">
+              <p>Not in the brief — suggested. After three reminders a personal call converts better than a fourth email, and it stops a stalled client sitting silently in the pipeline.</p>
+            </Note>
+
+            <Step kind="end">END OF Workflow</Step>
+          </Branch>
+        </Branch>
+      </Branch>
+    </Diagram>
+  </section>
+</Base>

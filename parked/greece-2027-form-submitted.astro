@@ -1,0 +1,59 @@
+---
+/* Edit any words or images below, in Stacki or here: the diagram re-lays
+   itself out around them. The title and status above it are in
+   src/data/diagrams.ts. */
+import Base from "../../layouts/Base.astro";
+import DiagramHeader from "../../components/DiagramHeader.astro";
+import Diagram from "../../components/diagram/Diagram.astro";
+import Step from "../../components/diagram/Step.astro";
+import Note from "../../components/diagram/Note.astro";
+import Picture from "../../components/diagram/Picture.astro";
+import Journey from "../../components/diagram/Journey.astro";
+import { diagram } from "../../data/diagrams";
+const { title, group } = diagram("greece-2027-form-submitted");
+---
+<Base title={title} description={`${group} — ${title}`}>
+  <DiagramHeader slug="greece-2027-form-submitted" />
+
+  <section slot="wide" data-dg-viewer aria-label="Diagram">
+    <Diagram title={title}>
+      <Fragment slot="description">
+        <p>What happens when someone joins the Greece 2027 priority list from the landing page: they are tagged, thanked by email five minutes later, and Terry and Ellen are notified.</p>
+        <p>Rebuilt from the team's FigJam board.</p>
+      </Fragment>
+
+      <Journey slot="journey" src="/images/diagrams/greece2027-landing-page.png" shape="page" width={420} maxHeight={1100}>
+        Greece2027 Landing Page<br />(Opt-In)
+      </Journey>
+      <Journey slot="journey" src="/images/diagrams/greece2027-form.png" shape="page" width={420}>
+        Greece2027 Landing Page Form
+      </Journey>
+      <Journey slot="journey" src="/images/diagrams/greece2027-thank-you-page.png" shape="page" width={520}>
+        Greece2027 Thank You Page<br />(When someone fills in the Interest Form)
+      </Journey>
+      <Journey slot="journey" src="/images/diagrams/greece2027-ghl-builder.png" shape="page" width={460}>
+        Added to Greece Form Submitted Automation
+      </Journey>
+
+      <Step kind="title">Greece2027 Form Submitted Automation</Step>
+
+      <Step kind="trigger">Trigger: Form Submitted<br />(Join The Priority List)</Step>
+
+      <Step>Add Tag:<br />greece-form-submitted</Step>
+
+      <Step kind="wait">Wait 5 Minutes</Step>
+
+      <Step>Send Email:<br />Greece2027 Thank You Messages!</Step>
+      <Picture side="right" src="/images/diagrams/greece2027-email-thank-you.png" shape="email" width={620} />
+
+      <Step>Send Internal Notification Email to Terry and Ellen</Step>
+      <Note side="left" author="Manuel">
+        <p>New Interest List Submission — Greece 2027</p>
+        <p>Name: &#123;&#123;contact.name&#125;&#125;<br />Email: &#123;&#123;contact.email&#125;&#125;<br />Phone: &#123;&#123;contact.phone&#125;&#125;<br />Tag Applied: greece-form-submitted<br />This contact has been added to the Greece 2027 interest list and has received the thank you email.</p>
+        <p>— Life Luxe Travel Automation</p>
+      </Note>
+
+      <Step kind="end">END OF Workflow</Step>
+    </Diagram>
+  </section>
+</Base>
