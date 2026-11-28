@@ -8,8 +8,8 @@ import Diagram from "../../components/diagram/Diagram.astro";
 import Step from "../../components/diagram/Step.astro";
 import Note from "../../components/diagram/Note.astro";
 import Picture from "../../components/diagram/Picture.astro";
-import Branch from "../../components/diagram/Branch.astro";
 import Journey from "../../components/diagram/Journey.astro";
+import EmailCopy from "../../components/diagram/EmailCopy.astro";
 import { diagram } from "../../data/diagrams";
 const { title, group } = diagram("client-service-agreement-2-agreement-signed");
 ---
@@ -20,24 +20,25 @@ const { title, group } = diagram("client-service-agreement-2-agreement-signed");
     <Diagram legend title={title}>
       <Fragment slot="description">
         <p class="note"><strong>Draft for Terry's approval</strong> — nothing here is built in GoHighLevel yet.</p>
-        <p>Runs when the client signs. Tags them, sends their signed copy, and tells Terry and Ellen. If the fee is already paid, it moves the opportunity on; if not, Workflow 3 does that when the payment lands.</p>
+        <p>The Service Agreement and the Planning Service Fee are in one place: the client signs, then pays, in the same document. So one workflow finishes the job. When the agreement is completed, it tags the client, sends their signed copy, tells Terry and Ellen, moves the opportunity to <strong>Planning Service Fee Paid</strong>, and sends Terry's booking link for the Trip Planning Consultation.</p>
         <p>Covers requirements <strong>3, 4, 6 and 8</strong>.</p>
       </Fragment>
 
       <Journey slot="journey" src="/images/diagrams/csa-signing-page.png" shape="page" width={520}>
-        Client signs the agreement<br />(then lands on the fee invoice)
+        Client signs the agreement and pays the fee<br />(one document)
       </Journey>
 
-      <Step kind="title">Client Service Agreement: Signed</Step>
+      <Step kind="title">Client Service Agreement:<br />Signed &amp; Paid</Step>
 
       <Step kind="trigger">Trigger: Documents &amp; Contracts<br />Completed · Client Service Agreement</Step>
       <Note side="left">
         <p>Filtered to status Completed and this one template, so a client merely opening the agreement cannot fire it.</p>
+        <p>To test before going live: that the agreement only counts as completed once the fee is paid. If it completes at signing, the trigger becomes Payment Received for the Planning Service Fee instead.</p>
       </Note>
 
-      <Step>Add Tag:<br />agreement-signed</Step>
+      <Step>Add Tags:<br />agreement-signed, fee-paid</Step>
       <Note side="left">
-        <p>Kept on the client's record, with a certificate of signer, email, IP address and the date and time of acceptance.</p>
+        <p>Kept on the client's record, with a certificate of signer, email, IP address and the date and time of acceptance. These tags also stop Workflow 1's reminders.</p>
         <p>Requirement 4</p>
       </Note>
 
@@ -48,30 +49,32 @@ const { title, group } = diagram("client-service-agreement-2-agreement-signed");
       </Note>
       <Picture side="right" src="/images/diagrams/csa-signed-copy-email.png" shape="email" width={440}>Signed-copy email</Picture>
 
-      <Step>Send Internal Notification:<br />Agreement signed — Terry &amp; Ellen</Step>
+      <Step>Send Internal Notification:<br />Signed &amp; paid — Terry &amp; Ellen</Step>
       <Note side="left">
         <p>Recipients and channel (email, SMS or both) still to be confirmed.</p>
         <p>Requirement 6</p>
       </Note>
 
-      <Step kind="condition">If / Else: has tag fee-paid?</Step>
-      <Branch label="No">
-        <Step kind="end">END OF Workflow</Step>
-        <Note>
-          <p>Signed but not yet paid. Workflow 3 moves the stage the moment payment lands.</p>
-        </Note>
-      </Branch>
-      <Branch label="Yes" spine>
-        <Step>Update Opportunity:<br />→ Planning Service Fee Paid</Step>
-        <Note>
-          <p>Signature and payment can arrive in either order. Whichever lands SECOND moves the stage — so a client who pays first is never moved before signing.</p>
-          <p>Requirement 8</p>
-        </Note>
+      <Step>Update Opportunity:<br />→ Planning Service Fee Paid</Step>
+      <Note side="left">
+        <p>Signing and paying happen together, so there is no waiting for the other half: the stage moves as soon as the agreement is completed.</p>
+        <p>Requirement 8</p>
+      </Note>
 
-        <Step>Send Internal Notification:<br />Client ready to plan</Step>
+      <Step>Send Email:<br />Book your Trip Planning Consultation</Step>
+      <EmailCopy side="right" label="Booking email">
+        <p slot="subject">Let's plan your trip: book your Trip Planning Consultation</p>
+        <p>Hi &#123;&#123;contact.first_name&#125;&#125;,</p>
+        <p>Thank you! Your Client Service Agreement is signed and your Planning Service Fee has been received.</p>
+        <p>The next step is your Trip Planning Consultation, a 30-minute call where we go through your destination, dates, travelers and budget so we can start designing your trip.</p>
+        <p>Choose a time that suits you here: &#123;&#123;custom_values.book_with_terry_link&#125;&#125;</p>
+        <p>Warmly,<br />Terry</p>
+      </EmailCopy>
+      <Note side="left">
+        <p>From the onboarding SOP: once the fee is received, the client is sent Terry's booking link. The calendar sends its own confirmation and reminders.</p>
+      </Note>
 
-        <Step kind="end">END OF Workflow</Step>
-      </Branch>
+      <Step kind="end">END OF Workflow</Step>
     </Diagram>
   </section>
 </Base>

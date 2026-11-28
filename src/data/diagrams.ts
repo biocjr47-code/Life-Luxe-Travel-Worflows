@@ -11,6 +11,11 @@
  * is in parked/; to bring it back, move it into src/pages/diagrams/ and add:
  * { slug: "greece-2027-form-submitted", title: "Form Submitted / Joined the Priority List", group: "Greece 2027", order: 1, status: "live" },
  *
+ * PARKED: Client Service Agreement 3 — Planning Fee Paid. Merged into 2 once the
+ * agreement and fee became one document (signed and paid together). Its page
+ * is in parked/; to bring it back, move it into src/pages/diagrams/ and add:
+ * { slug: "client-service-agreement-3-fee-paid", title: "3 · Planning Fee Paid", group: "Client Service Agreement", order: 3, status: "draft" },
+ *
  * status: draft (not built yet) · approved (signed off, not built) · live
  */
 export type Status = "draft" | "approved" | "live";
@@ -25,8 +30,7 @@ export interface DiagramEntry {
 
 export const diagrams: DiagramEntry[] = [
   { slug: "client-service-agreement-1-send-and-remind", title: "1 · Send & Remind", group: "Client Service Agreement", order: 1, status: "draft" },
-  { slug: "client-service-agreement-2-agreement-signed", title: "2 · Agreement Signed", group: "Client Service Agreement", order: 2, status: "draft" },
-  { slug: "client-service-agreement-3-fee-paid", title: "3 · Planning Fee Paid", group: "Client Service Agreement", order: 3, status: "draft" },
+  { slug: "client-service-agreement-2-agreement-signed", title: "2 · Agreement Signed & Fee Paid", group: "Client Service Agreement", order: 2, status: "draft" },
 ];
 
 export function diagram(slug: string): DiagramEntry {
